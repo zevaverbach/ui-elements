@@ -765,6 +765,146 @@
         "ui-each (one row per store item)"
       ],
       "notes": "For an \"is everything okay?\" dashboard: one ui-status per thing watched, each with store + path into one <ui-store>, so the rows update live with no script. A state change is announced in a live region (assertive for bad). For a list in the store, use <ui-each tag=\"ui-status\" map='{\"state\":\"state\",\"label\":\"label\",\"detail\":\"detail\"}'>."
+    },
+    {
+      "tag": "ui-dictation",
+      "file": "components/ui-dictation.js",
+      "description": "The speech-to-text listening card, one per page: a modal with a pulsing mic orb that follows the input level, the words so far, silence auto-stop (with a \"Don't time out\" option), Esc/tap-outside to cancel and a draggable, remembered position. start(field) inserts the final text at the caret. The speech engine is injected (default: Web Speech); no network calls.",
+      "attributes": [
+        {
+          "name": "no-timeout",
+          "type": "boolean",
+          "description": "Initial state of the \"Don't time out\" checkbox when nothing is stored yet (the checkbox is then remembered in localStorage). Absent: auto-stop on. A ui-mic creates its card with it."
+        },
+        {
+          "name": "hang-ms",
+          "type": "number",
+          "description": "Auto-stop this long after speech stops. Default 1600."
+        },
+        {
+          "name": "max-ms",
+          "type": "number",
+          "description": "Auto-stop (keeping the text) after this long. Default 120000. With nothing heard it gives up after 9 s."
+        },
+        {
+          "name": "storage-key",
+          "type": "string",
+          "description": "localStorage prefix for \"<key>.noTimeout\" and \"<key>.pos\". Default \"ui-dictation\"."
+        },
+        {
+          "name": "lang",
+          "type": "string",
+          "description": "BCP-47 language passed to the engine. Default: document language, then the browser's."
+        },
+        {
+          "name": "listening",
+          "type": "boolean",
+          "description": "Reflected, set by the component: present while the microphone is open."
+        }
+      ],
+      "properties": [
+        "engine (async ({stream, onInterim, onError, lang}) => ({stop(): Promise<string>, cancel(), stream?}); null = setDictationEngine() engine, else Web Speech)",
+        "listening (read-only boolean)",
+        "target (read-only: the current session's field or null)"
+      ],
+      "methods": [
+        "start(target?) -> Promise<string|null> (toggle: finishes a running session; null when cancelled or failed)",
+        "stop()",
+        "cancel()"
+      ],
+      "slots": [
+        {
+          "name": "(none)",
+          "description": "No slots."
+        }
+      ],
+      "events": [
+        {
+          "name": "ui-dictation-start",
+          "detail": "{target: Element|null}",
+          "description": "The card opened."
+        },
+        {
+          "name": "ui-transcript",
+          "detail": "{text: string, final: boolean}",
+          "description": "final:false for each interim update (the words so far); final:true once with the kept text, if not empty."
+        },
+        {
+          "name": "ui-dictation-end",
+          "detail": "{text: string|null, cancelled: boolean, error?: \"not-allowed\"|\"audio-capture\"|\"unsupported\"|\"engine\", message?: string}",
+          "description": "The session ended: kept text, cancelled (text null), or failed (the error is also shown in the card)."
+        }
+      ],
+      "cssCustomProperties": [
+        "--ui-dictation-width",
+        "--ui-dictation-bg",
+        "--ui-dictation-accent",
+        "--ui-dictation-radius",
+        "--ui-dictation-scrim",
+        "--ui-dictation-orb-size",
+        "--ui-dictation-z"
+      ],
+      "parts": [
+        "scrim",
+        "card",
+        "grip",
+        "orb",
+        "state",
+        "text",
+        "error",
+        "option",
+        "cancel",
+        "hint"
+      ],
+      "composes-well-with": [
+        "ui-mic",
+        "ui-chat-panel"
+      ],
+      "composed-in": [],
+      "notes": "Call start() straight from a click handler (getUserMedia runs before the first await, for iOS). Plug in a streaming client with dict.engine = (o) => startLiveDictation({ tokenUrl: '/api/dictate-token', ...o }), or for every card on the page setDictationEngine(fn) from components/_shared/speech.js. Esc cancels in the capture phase. Under prefers-reduced-motion nothing animates."
+    },
+    {
+      "tag": "ui-mic",
+      "file": "components/ui-mic.js",
+      "description": "A small mic button that dictates into a text field through the page's ui-dictation card (creating one if the page has none). Keeps the field's caret, toggles, shows aria-pressed while listening and survives re-rendering/morphing.",
+      "attributes": [
+        {
+          "name": "for",
+          "type": "string",
+          "description": "id of the field. Default: the first text field in the closest form, else in the parent element."
+        },
+        {
+          "name": "dictation",
+          "type": "string",
+          "description": "id of the ui-dictation to use. Default: the first in the document, created (with no-timeout) and appended to body on first click if there is none."
+        }
+      ],
+      "properties": [
+        "field (read-only: the resolved field or null)"
+      ],
+      "methods": [],
+      "slots": [
+        {
+          "name": "(none)",
+          "description": "No slots."
+        }
+      ],
+      "events": [],
+      "cssCustomProperties": [
+        "--ui-mic-size",
+        "--ui-mic-bg",
+        "--ui-mic-color",
+        "--ui-mic-active-bg"
+      ],
+      "parts": [
+        "button"
+      ],
+      "composes-well-with": [
+        "ui-dictation",
+        "ui-chat-panel"
+      ],
+      "composed-in": [],
+      "notes": "Hidden when there is no engine, no Web Speech and no getUserMedia. Listen for ui-transcript / ui-dictation-end (from its ui-dictation) on any ancestor."
     }
   ],
   "compositions": [

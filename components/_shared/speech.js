@@ -27,6 +27,20 @@
 //     options.onError(code, source)     SpeechRecognition error code, e.g. "not-allowed"; backend adds
 //                                       "not-allowed" (getUserMedia denied), "audio-capture",
 //                                       "transcribe-failed" (transcriber rejected), "no-speech" (empty text)
+//
+// Live dictation engines (used by <ui-dictation>): an engine is
+//   async ({stream, onInterim, onError?, lang?}) => ({stop(): Promise<string>, cancel(): void, stream?})
+// `stream` is the microphone MediaStream the caller already opened (or null), `onInterim(text)` gets
+// the words so far, `onError(err)` reports a failure after start. Zev's Deepgram client
+// (live-dictation.js: startLiveDictation({tokenUrl, onInterim, stream})) has this shape.
+//   setDictationEngine(fn|null)   page-wide engine for every <ui-dictation> that has none of its own
+//   getDictationEngine()          the registered engine or null
+//   webSpeechAvailable()          true if SpeechRecognition / webkitSpeechRecognition exists
+//   webSpeechEngine({lang}?)      an engine built on SpeechRecognition (continuous, interim results);
+//                                 restarts itself when the browser ends a session early, and maps a
+//                                 denied permission to an error named NotAllowedError
+//   isTextField(el)               true for a <textarea> or a text-like <input> (text, search, url, tel, email)
+//   micSvg                        the microphone icon (inline SVG string, stroke = currentColor)
 
 const Ctor = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -160,5 +174,77 @@ export function createDictation({ lang, speech, transcriber, onResult, onState, 
     toggle: () => (listening ? stop() : start()),
     get listening() { return listening; },
     get busy() { return busy; },
+  };
+}
+
+// ---- live dictation engines ------------------------------------------------------------------
+
+let globalEngine = null;
+export const setDictationEngine = (fn) => { globalEngine = typeof fn === 'function' ? fn : null; };
+export const getDictationEngine = () => globalEngine;
+export const webSpeechAvailable = () => !!Ctor();
+
+export const micSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>';
+
+const TEXT_TYPES = new Set(['text', 'search', 'url', 'tel', 'email']);
+export const isTextField = (el) =>
+  !!el && (el.localName === 'textarea' || (el.localName === 'input' && TEXT_TYPES.has(el.type)));
+
+const speechError = (code) => {
+  const denied = code === 'not-allowed' || code === 'service-not-allowed';
+  const err = new Error(denied ? 'Microphone permission denied' : `Speech recognition failed (${code})`);
+  err.name = denied ? 'NotAllowedError' : 'SpeechRecognitionError';
+  err.code = code;
+  return err;
+};
+
+export function webSpeechEngine({ lang } = {}) {
+  return async ({ stream = null, onInterim, onError, lang: callLang } = {}) => {
+    const SR = Ctor();
+    if (!SR) { const e = new Error('Speech recognition is not available'); e.name = 'NotSupportedError'; throw e; }
+    const rec = new SR();
+    rec.lang = callLang || (typeof lang === 'function' ? lang() : lang) || document.documentElement.lang || navigator.language || 'en-US';
+    rec.continuous = true;
+    rec.interimResults = true;
+    let finals = '', interim = '', stopped = false, started = false, onDone = null;
+    const text = () => [finals, interim].map((s) => s.trim()).filter(Boolean).join(' ');
+    rec.onresult = (e) => {
+      interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finals = `${finals} ${r[0].transcript}`.trim();
+        else interim += r[0].transcript;
+      }
+      if (!stopped || onDone) onInterim?.(text());
+    };
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(resolve, 3000);   // some browsers never fire onstart; go on anyway
+      rec.onstart = () => { started = true; clearTimeout(timer); resolve(); };
+      rec.onerror = (e) => {
+        if (e.error === 'no-speech' || e.error === 'aborted') return;   // silence: onend restarts it
+        if (!started) { clearTimeout(timer); stopped = true; reject(speechError(e.error)); return; }
+        if (!stopped) { stopped = true; onError?.(speechError(e.error)); }
+      };
+      rec.onend = () => {
+        if (stopped) { onDone?.(); return; }
+        try { rec.start(); } catch (err) { stopped = true; onError?.(err); }   // the browser ended early: keep going
+      };
+      try { rec.start(); } catch (err) { clearTimeout(timer); reject(err); }
+    });
+    return {
+      stream,
+      stop: () => new Promise((resolve) => {
+        stopped = true;
+        const finish = () => resolve(text());
+        onDone = finish;
+        setTimeout(finish, 1500);   // the last results arrive before onend; do not wait forever for it
+        try { rec.stop(); } catch { finish(); }
+      }),
+      cancel: () => {
+        stopped = true;
+        rec.onresult = null;
+        try { (rec.abort || rec.stop).call(rec); } catch { /* already ended */ }
+      },
+    };
   };
 }

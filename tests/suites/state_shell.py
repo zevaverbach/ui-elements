@@ -19,7 +19,7 @@ def swap(p, layout):
     p.evaluate(f"document.querySelector('[data-layout={layout}]').click()")
     p.wait_for_timeout(450)
 
-@test("state", "swap-keeps-focus-caret-and-text", desc='Swapping the outlet keeps focus, the caret and half-typed text in a stable-id input, and no to-dos are lost.', needs_idiomorph=True, viewport=VIEW)
+@test("state", "swap-keeps-focus-caret-and-text", desc='Swapping the outlet keeps focus, the caret and half-typed text in a stable-id input, and no to-dos are lost.', needs_idiomorph=True, viewport=VIEW, gif_ladder=[(6, 560, 32), (5, 480, 24)])
 def _(t):
     load(t); p = t.page
     eq(items(p), 10, "ten seeded items")

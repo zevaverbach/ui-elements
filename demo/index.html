@@ -27,6 +27,8 @@
   #live-report ul { margin: .25rem 0 0; padding-left: 1.2rem; } #live-report code { font-size: .75rem; }
   #live-status { font-size: .8rem; color: var(--ui-color-muted); min-height: 1.3em; }
   #live-data { font: .75rem/1.4 ui-monospace, monospace; max-height: 9rem; overflow: auto; margin: .3rem 0 0; }
+  .dict-row { display: flex; gap: .5rem; align-items: center; }
+  .dict-row input, .dict-row textarea { flex: 1; min-width: 0; font: inherit; padding: .45rem .6rem; border-radius: var(--ui-radius); border: 1px solid var(--ui-color-border); background: var(--ui-color-surface); color: inherit; }
   select.demo { font: inherit; padding: .35rem .6rem; border-radius: var(--ui-radius); border: 1px solid var(--ui-color-border); background: var(--ui-color-surface); color: inherit; }
 </style>
 </head>
@@ -139,6 +141,15 @@
     <button class="demo" id="package-here">Package delivered</button>
   </div>
 
+  <h2>ui-dictation and ui-mic</h2>
+  <p class="note">Tap a mic, talk, then tap the orb (or pause, with auto-stop on) and the words land at the caret. <code>&lt;ui-mic&gt;</code> finds its field (<code>for</code>, or the first text field in its form) and the page's <code>&lt;ui-dictation&gt;</code> card. The speech engine is the browser's Web Speech API here; tick "Demo engine" to see the flow without a microphone engine (it types a sample sentence). Drag the card by its grip; Esc or tapping outside cancels.</p>
+  <ui-dictation id="dict" storage-key="demo-dictation"></ui-dictation>
+  <div class="stack" id="dict-form" style="max-width:32rem">
+    <label class="dict-row">Title <input id="dict-title" value="Groceries"><ui-mic for="dict-title"></ui-mic></label>
+    <div class="dict-row"><textarea id="dict-note" rows="3" aria-label="Note">Buy milk tomorrow</textarea><ui-mic for="dict-note"></ui-mic></div>
+  </div>
+  <div class="bar"><label><input type="checkbox" id="dict-fake"> Demo engine (no speech engine needed)</label></div>
+
   <h2>Event log</h2>
   <pre id="log" aria-live="off">(events appear here)</pre>
 </main>
@@ -155,6 +166,8 @@
 <script type="module" src="../components/ui-countdown.js"></script>
 <script type="module" src="../components/ui-progress.js"></script>
 <script type="module" src="../components/ui-status.js"></script>
+<script type="module" src="../components/ui-dictation.js"></script>
+<script type="module" src="../components/ui-mic.js"></script>
 <script type="module">
   import { setTranscriber } from '../components/_shared/speech.js';
   // Stub backend STT so the fallback path (e.g. Firefox, or speech="backend") is demonstrable.
@@ -165,7 +178,7 @@
     log.textContent = (log.textContent.startsWith('(') ? '' : log.textContent + '\n') + `${name} ${JSON.stringify(detail)}`;
     log.scrollTop = log.scrollHeight;
   };
-  for (const n of ['ui-toggle', 'ui-edit', 'ui-delete', 'ui-transcript', 'ui-speech-error', 'ui-progress', 'ui-reorder', 'ui-send', 'ui-open', 'ui-close', 'ui-status-change'])
+  for (const n of ['ui-toggle', 'ui-edit', 'ui-delete', 'ui-transcript', 'ui-speech-error', 'ui-progress', 'ui-reorder', 'ui-send', 'ui-open', 'ui-close', 'ui-status-change', 'ui-dictation-start', 'ui-dictation-end'])
     document.addEventListener(n, (e) => note(n, e.detail));
 
   $('#theme').onclick = () => {
@@ -173,6 +186,16 @@
     const dark = (root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
     root.dataset.theme = dark ? 'light' : 'dark';
   };
+
+  // A fake engine for the dictation demo: "hears" a sentence word by word, no microphone engine needed.
+  const demoEngine = async ({ onInterim }) => {
+    const words = 'and some fresh bread from the bakery'.split(' ');
+    let said = '', i = 0;
+    const timer = setInterval(() => { if (i < words.length) onInterim((said = words.slice(0, ++i).join(' '))); }, 350);
+    return { stop: async () => { clearInterval(timer); return said; }, cancel: () => clearInterval(timer) };
+  };
+  $('#dict-fake').onchange = (e) => { $('#dict').engine = e.target.checked ? demoEngine : null; };
+  if (!window.SpeechRecognition && !window.webkitSpeechRecognition) { $('#dict-fake').checked = true; $('#dict').engine = demoEngine; }
 
   const chat = $('#chat');
   $('#toggle-chat-1').onclick = () => chat.toggle();
@@ -240,6 +263,10 @@
 <ui-status id="g-package" label="Package" store="house" path="package"></ui-status>
 <ui-status id="g-server" label="Server" store="house" path="server"></ui-status>
 <p>Bound to the <code>house</code> store; use the buttons in the ui-status section below to change it.</p>`,
+    'Dictation (ui-mic)': `<h3>Notes</h3>
+<textarea id="live-note" rows="3" aria-label="Note">Edit this markup: the mic keeps working</textarea>
+<ui-mic for="live-note"></ui-mic>
+<p>The mic uses the page's ui-dictation card. Re-rendering the markup keeps it working.</p>`,
     'Standalone items (no store)': `<h3>Plain components</h3>
 <ui-todo-item id="s1" text="A plain item"></ui-todo-item>
 <ui-todo-item id="s2" text="With progress and a label" label="Medium" progress="50"></ui-todo-item>
