@@ -46,8 +46,8 @@
 //                  bubbling `input` event and the focus. Calling start() during a session finishes it
 //                  (toggle) and returns that session's promise. Call it straight from the click handler:
 //                  getUserMedia runs before the first await, or iOS forgets the tap and refuses the mic.
-//   stop()         finish now and keep the text (same as tapping the orb)
-//   cancel()       stop and keep nothing (same as Esc or tapping outside the card); also closes an error
+//   stop()         finish now and keep the text (same as tapping the orb or outside the card)
+//   cancel()       stop and keep nothing (same as Esc or the Cancel button); also closes an error
 //
 // Slots: none.
 //
@@ -223,7 +223,9 @@ class UiDictation extends HTMLElement {
       if (run) run.quietSince = run.anchor = performance.now();   // switching auto-stop back on must not stop at once
     });
     // The scrim is the click-outside target; a drag released out here never starts a pointerdown on it.
-    this._scrim.addEventListener('pointerdown', (e) => { if (e.composedPath()[0] === this._scrim && !this._drag) this.cancel(); });
+    // Tapping out is how people put the card away when they are done talking, so it keeps what was said
+    // (an error card just closes); Esc and Cancel are the ways to throw the words away.
+    this._scrim.addEventListener('pointerdown', (e) => { if (e.composedPath()[0] === this._scrim && !this._drag) this.stop(); });
     this._grip.addEventListener('pointerdown', (e) => this._dragStart(e));
     this._grip.addEventListener('pointermove', (e) => { if (this._drag?.id === e.pointerId) this._place({ left: e.clientX - this._drag.dx, top: e.clientY - this._drag.dy }); });
     this._grip.addEventListener('pointerup', (e) => this._dragEnd(e));

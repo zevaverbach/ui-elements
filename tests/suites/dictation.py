@@ -113,7 +113,7 @@ def _(t):
     check(p.evaluate("window.__mic.stopped") >= 1, "the microphone track was stopped")
     t.step("Done: the words landed where the caret was", "#note")
 
-@test("dictation", "escape-scrim-and-toggle", desc='Esc cancels in the capture phase (the page\'s own Esc listener never sees it), inserts nothing and returns focus to the field; tapping the scrim also cancels and start() resolves null; calling start() while listening finishes the session and both calls get the same text.', component=C, viewport=VIEW, init_scripts=[MIC_STUB], **NO_GIF)
+@test("dictation", "escape-scrim-and-toggle", desc='Esc cancels in the capture phase (the page\'s own Esc listener never sees it), inserts nothing and returns focus to the field; tapping the scrim finishes and keeps the words (start() resolves them; with nothing said it resolves "" and inserts nothing); calling start() while listening finishes the session and both calls get the same text.', component=C, viewport=VIEW, init_scripts=[MIC_STUB], **NO_GIF)
 def _(t):
     page(t, NOTE + '<ui-dictation id="dict" storage-key="t2"></ui-dictation>')
     p = t.page
@@ -130,12 +130,20 @@ def _(t):
     eq((p.evaluate("window.__eng.cancels"), p.evaluate("window.__escSeen"), p.evaluate("window.__inputs")), (1, 0, 0), "engine cancelled, page Esc listener not reached, no input event")
     eq(focused(p), ["textarea"], "focus back in the field")
     check(not any(e["detail"].get("final") for e in log(p, "ui-transcript")), "no final transcript")
-    t.step("Tapping the scrim cancels too; start() resolves null", "#dict")
+    t.step("Tapping the scrim with nothing said closes it; start() resolves an empty string", "#dict")
+    p.evaluate("window.__res = 'pending'; document.getElementById('dict').start(document.getElementById('note')).then((r) => window.__res = r); null")
+    wait_phase(p, "listening")
+    p.mouse.click(10, 10)
+    p.wait_for_function("window.__res !== 'pending'")
+    eq((p.evaluate("window.__res"), p.evaluate("document.getElementById('note').value"), card(p)["open"]), ("", "Buy milk tomorrow", False))
+    t.step("Tapping the scrim after speaking keeps the words", "#dict")
     p.evaluate("window.__res = 'pending'; document.getElementById('dict').start(document.getElementById('note')).then((r) => window.__res = r); null")
     wait_phase(p, "listening"); say(p, "whatever")
     p.mouse.click(10, 10)
     p.wait_for_function("window.__res !== 'pending'")
-    eq((p.evaluate("window.__res"), p.evaluate("document.getElementById('note').value")), (None, "Buy milk tomorrow"))
+    eq((p.evaluate("window.__res"), p.evaluate("document.getElementById('note').value"), card(p)["open"]), ("whatever", "Buy milk tomorrow whatever", False))
+    eq(log(p, "ui-dictation-end")[-1]["detail"], {"text": "whatever", "cancelled": False})
+    p.evaluate("document.getElementById('note').value = 'Buy milk tomorrow'")
     t.step("start() while listening finishes the session (toggle)", "#dict")
     p.evaluate("""window.__a = window.__b = 'pending'; const d = document.getElementById('dict');
       d.start().then((r) => window.__a = r); null""")

@@ -769,7 +769,7 @@
     {
       "tag": "ui-dictation",
       "file": "components/ui-dictation.js",
-      "description": "The speech-to-text listening card, one per page: a modal with a pulsing mic orb that follows the input level, the words so far, silence auto-stop (with a \"Don't time out\" option), Esc/tap-outside to cancel and a draggable, remembered position. start(field) inserts the final text at the caret. The speech engine is injected (default: Web Speech); no network calls.",
+      "description": "The speech-to-text listening card, one per page: a modal with a pulsing mic orb that follows the input level, the words so far, silence auto-stop (with a \"Don't time out\" option), Esc to cancel, tap-outside to finish and keep the words and a draggable, remembered position. start(field) inserts the final text at the caret. The speech engine is injected (default: Web Speech); no network calls.",
       "attributes": [
         {
           "name": "no-timeout",
