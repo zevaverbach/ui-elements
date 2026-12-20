@@ -199,3 +199,17 @@ def _(t):
     t.step("A store change from elsewhere shows up in the panel", "#c")
     p.evaluate("window.__lib.dispatch('chat1', 'add', {path: 'messages', item: {role: 'agent', text: 'pushed'}})"); p.wait_for_timeout(100)
     check(p.locator("#c .msg", has_text="pushed").is_visible(), "pushed message rendered")
+
+
+@test("chat-panel", "composer-slot", desc='A button slotted into "composer" sits in the composer row, left of the input, and clicking it does not send.', component=C)
+def _(t):
+    open_fixture(t, '<ui-chat-panel id="c" heading="Help" open><button slot="composer" type="button" id="mic" aria-label="Dictate">🎤</button></ui-chat-panel>')
+    t.capture_events(*EVENTS)
+    p = t.page; settle(t)
+    t.step("The slotted button is in the composer, left of the input", "#c")
+    b, i = rect(p, "#mic"), rect(p, "#c textarea")
+    check(b["right"] <= i["left"] + 1, "button left of the input")
+    check(b["top"] < i["bottom"] and b["bottom"] > i["top"], "button on the input's row")
+    t.step("Clicking it with text in the box sends nothing", "#c")
+    p.fill("#c textarea", "draft"); p.click("#mic")
+    eq(len(t.events("ui-send")), 0)

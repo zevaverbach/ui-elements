@@ -156,6 +156,7 @@
 
 <ui-chat-panel id="chat" heading="Assistant" placeholder="Ask about your list…" backdrop>
   <div data-role="agent">Hi! I can see your to-do list. Try "how many left?".</div>
+  <button slot="composer" type="button" id="chat-clear" aria-label="Clear the chat" title="Clear the chat" style="border:1px solid var(--ui-color-border);border-radius:var(--ui-radius,10px);background:none;color:inherit;padding:0 0.7rem;">⌫</button>
 </ui-chat-panel>
 <ui-chat-panel id="chat-l" side="left" heading="Left chat"></ui-chat-panel>
 
@@ -203,6 +204,7 @@
   $('#chat-left').onclick = () => $('#chat-l').toggle();
   $('#chat-l').addEventListener('ui-send', (e) => $('#chat-l').addMessage('agent', `You said: ${e.detail.text}`));
 
+  $('#chat-clear').addEventListener('click', () => chat.clear());   // a composer-slot button
   chat.addEventListener('ui-send', (e) => {
     const items = [...document.querySelectorAll('#list ui-todo-item')];
     const left = items.filter((i) => !i.checked);

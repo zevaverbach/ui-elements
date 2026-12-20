@@ -31,6 +31,8 @@
 //   header       replaces the heading text
 //   actions      extra buttons in the header, before the close button
 //   footer       content between the log and the composer (suggestions, status)
+//   composer     buttons at the start of the composer, before the input (a mic, a camera), as in
+//                Zev's other chat apps. Give them type="button" so a click doesn't send.
 //
 // Events (bubble, composed):
 //   ui-action  {store, action: "add", payload: {path, item: {role: "user", text}}}   only when `store` is set;
@@ -80,6 +82,7 @@ header { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75re
 .msg.user, ::slotted([data-role="user"]) { background: var(--ui-chat-panel-user-bg, var(--_accent)); color: var(--ui-chat-panel-user-text, var(--_on-accent)); border-color: transparent; align-self: flex-end; }
 .msg.error, ::slotted([data-role="error"]) { background: color-mix(in srgb, var(--_danger) 14%, var(--_bg)); border-color: var(--_danger); color: var(--_danger); }
 .msg.pending { color: var(--_muted); font-style: italic; }
+::slotted([slot="composer"]) { align-self: flex-end; flex: none; }
 .composer { display: flex; gap: 0.5rem; padding: 0.7rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--ui-chat-panel-border, var(--_border)); }
 textarea { flex: 1; min-width: 0; max-height: 9rem; resize: none; font: inherit; font-size: max(16px, 1em); /* >=16px stops iOS zooming on focus */
   color: var(--_text); background: var(--_surface); border: 1px solid var(--_border); border-radius: var(--_radius); padding: 0.55rem 0.7rem; }
@@ -110,6 +113,7 @@ export class UiChatPanel extends HTMLElement {
         </div>
         <slot name="footer"></slot>
         <form class="composer" part="composer">
+          <slot name="composer"></slot>
           <textarea class="input" part="input" rows="1" enterkeyhint="send"></textarea>
           <button class="send" part="send" type="submit">Send</button>
         </form>

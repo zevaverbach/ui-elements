@@ -80,6 +80,7 @@ Every recording is made in **dark mode** (the browser context uses `color_scheme
 | `reduced-motion` | With prefers-reduced-motion: reduce the panel slides with no real duration and is fully on screen immediately after opening. | ![chat-panel-reduced-motion](media/chat-panel-reduced-motion.gif) |
 | `slide-animation` | Without a reduced-motion preference the panel animates in about 250 ms, and --ui-chat-panel-duration changes the speed. | ![chat-panel-slide-animation](media/chat-panel-slide-animation.gif) |
 | `accessibility` | The panel has proper roles and labels; while closed Tab skips it entirely, and when open the tab order is close, message log, composer, send. | ![chat-panel-accessibility](media/chat-panel-accessibility.gif) |
+| `composer-slot` | A button slotted into "composer" sits in the composer row, left of the input, and clicking it does not send. | ![chat-panel-composer-slot](media/chat-panel-composer-slot.gif) |
 | `store-binding` | With the `store` attribute, messages render from the store, sending dispatches a ui-action instead of echoing, and a store change from elsewhere appears in the panel. | ![chat-panel-store-binding](media/chat-panel-store-binding.gif) |
 
 </details>

@@ -254,6 +254,10 @@
         {
           "name": "footer",
           "description": "Content between the log and the composer."
+        },
+        {
+          "name": "composer",
+          "description": "Buttons at the start of the composer, before the input (a mic, a camera). Use type=\"button\"."
         }
       ],
       "events": [
